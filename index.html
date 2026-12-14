@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zonele mele – curieri</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--ink:light-dark(#141210,#eeeae4);--mute:light-dark(#5d5852,#a59f97);--panel:light-dark(#fff,#221f1c);--line:light-dark(#d3cec7,#37322d);--brick:light-dark(#c8371e,#ef6a50);--field:light-dark(#fff,#1b1917)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(22px,4vw,44px) max(5vw,16px)}
+.wrap{max-width:640px;margin:0 auto}
+h1{font-size:clamp(32px,7vw,46px);line-height:1.05;margin:0 0 10px}
+.lead{color:var(--mute);font-size:17px;margin:0}
+.steps{display:flex;flex-wrap:wrap;gap:0;margin-top:20px;border-top:2px solid var(--ink)}
+.steps div{flex:1 1 150px;padding:10px 12px 0 0;font-size:15px}
+.steps b{display:block;font-size:28px;line-height:1;color:var(--brick)}
+.panel{background:var(--panel);border:1px solid var(--line);padding:18px}
+label{display:block;font-size:14px;font-weight:500;margin:12px 0 4px}
+label small{font-weight:400;color:var(--mute)}
+input,select,textarea{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--field);border:1px solid var(--line);padding:10px;min-height:44px;border-radius:0}
+textarea{min-height:110px;resize:vertical}
+button{font:inherit;font-size:15px;font-weight:500;min-height:44px;padding:8px 16px;border:1px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer;border-radius:0}
+button.link{border:0;color:var(--brick);text-decoration:underline;padding:4px 6px;min-height:36px}
+:focus-visible{outline:3px solid var(--brick);outline-offset:2px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.hint{font-size:13px;color:var(--mute);margin:6px 0 0}
+.blk{border:1px solid var(--line);padding:4px 12px 12px;margin-top:14px}
+.blk h3{font-size:15px;margin:10px 0 0;display:flex;justify-content:space-between;align-items:center}
+pre{white-space:pre-wrap;background:var(--field);border:1px solid var(--line);padding:12px;font:14px/1.45 ui-monospace,Menlo,Consolas,monospace;max-height:260px;overflow:auto;margin:0}
+a.wa{display:inline-flex;align-items:center;min-height:48px;padding:10px 20px;background:#1f7a4d;color:#fff;text-decoration:none;font-weight:700;font-size:17px}
+a.wa[aria-disabled=true]{opacity:.45}
+button.main{background:var(--ink);color:var(--bg);font-size:17px;font-weight:700;min-height:50px;padding:10px 28px}
+button:disabled{opacity:.5}
+#res.ok{color:#1f7a4d;font-weight:500}#res.bad{color:var(--brick);font-weight:500}
+details{margin-top:16px}summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--mute)}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 14px;display:none;max-width:calc(100% - 32px)}
+</style>
+</head>
+<body>
+<header class="band">
+ <div class="wrap">
+  <h1>Zonele mele</h1>
+  <p class="lead">Trece indicativul tău și străzile pe care le faci la ridicări, apoi apasă „Salvează”. Poți reveni oricând să corectezi.</p>
+  <div class="steps"><div><b>1</b>Indicativ și nume</div><div><b>2</b>Localități și străzi</div><div><b>3</b>Salvează</div></div>
+ </div>
+</header>
+<main class="band" style="padding-top:0">
+ <form class="wrap panel" id="f" autocomplete="off">
+  <label for="ind">Indicativul tău</label>
+  <input id="ind" placeholder="SV-ND-6xx" maxlength="30">
+  <label for="nume">Nume și prenume</label>
+  <input id="nume" maxlength="60">
+  <label for="tel">Telefon <small>(opțional)</small></label>
+  <input id="tel" type="tel" maxlength="20">
+  <label for="tr">Traseu <small>(dacă îl știi, ex. T07)</small></label>
+  <input id="tr" maxlength="20">
+  <div id="blks"></div>
+  <div class="row"><button id="more" type="button">+ Altă localitate</button></div>
+  <div class="row"><button id="save" type="button" class="main">Salvează</button></div>
+  <p id="res" class="hint" role="status" style="font-size:15px"></p>
+  <details id="alt"><summary>Nu merge salvarea? Trimite pe WhatsApp</summary>
+   <pre id="msg"></pre>
+   <div class="row"><a class="wa" id="wa" href="#" target="_blank" rel="noopener">Trimite pe WhatsApp</a><button id="copy" type="button">Copiază mesajul</button></div>
+  </details>
+  <p class="hint">Când trimiți din nou, lista ta de zone se înlocuiește cu cea nouă.</p>
+ </form>
+</main>
+<div id="toast" role="status"></div>
+<script>
+{
+/* Numărul de WhatsApp al dispecerului, doar cifre, cu prefix de țară (ex. 40712345678).
+   Gol = WhatsApp îl lasă pe curier să aleagă conversația. */
+const DISPECER='';
+/* Adresa scriptului Google (Deploy → Web app), se termină în /exec. Gol = doar WhatsApp. */
+const API='https://script.google.com/macros/s/AKfycbzO8F6_KKHNPiiM-pZG0bJD-SIPWq9t0pnLD_0Tn6-glJzq-4-pES1OcGL3oOVzptqc/exec';
+
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const TIP={ambele:'Ambele',fizice:'Doar persoane fizice',juridice:'Doar persoane juridice'};
+const LS='zoneCurier.v1';
+let C={ind:'',nume:'',tel:'',tr:'',b:[{loc:'',tip:'ambele',str:''}]};
+try{const s=JSON.parse(localStorage.getItem(LS)||'null');if(s&&Array.isArray(s.b)&&s.b.length)C=s}catch{}
+const save=()=>{try{localStorage.setItem(LS,JSON.stringify(C))}catch{}};
+let tt=0;const toast=m=>{const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(tt);tt=setTimeout(()=>t.style.display='none',5000)};
+
+function text(){
+ const L=['ZONE CURIER','Indicativ: '+C.ind.trim().toUpperCase(),'Nume: '+C.nume.trim()];
+ if(C.tel.trim())L.push('Telefon: '+C.tel.trim());
+ if(C.tr.trim())L.push('Traseu: '+C.tr.trim().toUpperCase());
+ C.b.filter(b=>b.loc.trim()).forEach(b=>{
+  L.push('# '+b.loc.trim()+' | '+b.tip);
+  const s=b.str.split('\n').map(x=>x.trim()).filter(Boolean);
+  if(s.length)s.forEach(x=>L.push(x));else L.push('(toată localitatea)');
+ });
+ return L.join('\n');
+}
+function blocks(){
+ $('blks').innerHTML=C.b.map((b,i)=>`<div class="blk" data-i="${i}"><h3>Localitatea ${i+1}${C.b.length>1?'<button type="button" class="link" data-rm>Scoate</button>':''}</h3>
+ <label for="l${i}">Localitate</label><input id="l${i}" data-k="loc" maxlength="60" value="${esc(b.loc)}" placeholder="ex. Suceava">
+ <label for="s${i}">Străzi <small>(câte una pe rând; numerele după virgulă)</small></label><textarea id="s${i}" data-k="str" placeholder="Tineretului, 1-50&#10;Ștefan cel Mare, pare">${esc(b.str)}</textarea>
+ <p class="hint">Gol = toată localitatea.</p>
+ <label for="p${i}">Tip ridicare</label><select id="p${i}" data-k="tip">${Object.entries(TIP).map(([k,v])=>`<option value="${k}"${b.tip===k?' selected':''}>${v}</option>`).join('')}</select></div>`).join('');
+}
+function upd(){
+ const m=text();$('msg').textContent=m;
+ $('wa').href='https://wa.me/'+DISPECER.replace(/\D/g,'')+'?text='+encodeURIComponent(m);
+ $('wa').setAttribute('aria-disabled',C.ind.trim()&&C.nume.trim()&&C.b.some(b=>b.loc.trim())?'false':'true');
+}
+['ind','nume','tel','tr'].forEach(k=>{$(k).value=C[k]||'';$(k).addEventListener('input',()=>{C[k]=$(k).value;save();upd()})});
+$('blks').addEventListener('input',e=>{const k=e.target.dataset.k;if(!k)return;C.b[+e.target.closest('.blk').dataset.i][k]=e.target.value;save();upd()});
+$('blks').addEventListener('change',e=>{if(e.target.dataset.k==='tip'){C.b[+e.target.closest('.blk').dataset.i].tip=e.target.value;save();upd()}});
+$('blks').addEventListener('click',e=>{if(!e.target.closest('[data-rm]'))return;C.b.splice(+e.target.closest('.blk').dataset.i,1);save();blocks();upd()});
+$('more').addEventListener('click',()=>{C.b.push({loc:'',tip:'ambele',str:''});save();blocks();upd();$('l'+(C.b.length-1)).focus()});
+$('wa').addEventListener('click',e=>{if($('wa').getAttribute('aria-disabled')==='true'){e.preventDefault();toast('Completează indicativul, numele și cel puțin o localitate.')}});
+$('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(text());toast('Mesajul a fost copiat. Lipește-l în WhatsApp la dispecer.')}catch{toast('Nu s-a putut copia. Selectează textul și copiază-l.')}});
+$('f').addEventListener('submit',e=>e.preventDefault());
+
+function res(m,cls){const r=$('res');r.textContent=m;r.className='hint '+(cls||'')}
+function zoneList(){
+ const z=[];C.b.filter(b=>b.loc.trim()).forEach(b=>{
+  const s=b.str.split('\n').map(x=>x.trim()).filter(Boolean);
+  if(!s.length)z.push({loc:b.loc.trim(),str:'',num:'',tip:b.tip});
+  s.forEach(l=>{const i=l.indexOf(',');z.push({loc:b.loc.trim(),str:(i<0?l:l.slice(0,i)).trim(),num:i<0?'':l.slice(i+1).trim(),tip:b.tip})});
+ });return z;
+}
+if(!API){$('save').hidden=true;$('alt').open=true}
+$('save').addEventListener('click',async()=>{
+ if(!C.ind.trim()||!C.nume.trim()||!C.b.some(b=>b.loc.trim())){res('Completează indicativul, numele și cel puțin o localitate.','bad');return}
+ $('save').disabled=true;res('Se salvează…');
+ try{
+  const r=await fetch(API,{method:'POST',body:JSON.stringify({ind:C.ind.trim().toUpperCase(),nume:C.nume.trim(),tel:C.tel.trim(),tr:C.tr.trim().toUpperCase(),zone:zoneList()})});
+  const j=await r.json();
+  if(j.ok){C.tr=j.traseu;$('tr').value=j.traseu;save();res('Salvat: '+j.n+' zone pe traseul '+j.traseu+'. Mulțumim!','ok')}
+  else res(j.err||'Nu s-a putut salva.','bad');
+ }catch{res('Nu s-a putut salva (internet?). Încearcă din nou sau trimite pe WhatsApp mai jos.','bad');$('alt').open=true}
+ finally{$('save').disabled=false}
+});
+/* dacă telefonul nu are nimic salvat, aduce zonele existente ale curierului */
+$('ind').addEventListener('change',async()=>{
+ const ind=C.ind.trim().toUpperCase();
+ if(!API||!/^[A-Z]{2}-[A-Z]{2}-\d{2,4}$/.test(ind)||C.b.some(b=>b.loc.trim()||b.str.trim()))return;
+ try{
+  const j=await (await fetch(API+'?ind='+encodeURIComponent(ind))).json();
+  if(!j.ok||!j.traseu||!j.zone.length)return;
+  const g={};j.zone.forEach(z=>{const k=z.loc+'|'+z.tip;(g[k]=g[k]||{loc:String(z.loc),tip:TIP[z.tip]?z.tip:'ambele',l:[]}).l.push(z.str?(z.str+(z.num?', '+z.num:'')):'')});
+  C.b=Object.values(g).map(x=>({loc:x.loc,tip:x.tip,str:x.l.filter(Boolean).join('\n')}));
+  C.tr=String(j.traseu);$('tr').value=C.tr;if(!C.nume&&j.nume){C.nume=String(j.nume);$('nume').value=C.nume}
+  save();blocks();upd();res('Am adus zonele tale deja salvate ('+j.zone.length+'). Corectează și apasă Salvează.','ok');
+ }catch{}
+});
+blocks();upd();
+}
+</script>
+</body>
+</html>
