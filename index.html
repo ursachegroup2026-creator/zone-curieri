@@ -57,8 +57,6 @@ details{margin-top:16px}summary{cursor:pointer;min-height:44px;display:flex;alig
   <input id="nume" maxlength="60">
   <label for="tel">Telefon <small>(opțional)</small></label>
   <input id="tel" type="tel" maxlength="20">
-  <label for="tr">Traseu <small>(dacă îl știi, ex. T07)</small></label>
-  <input id="tr" maxlength="20">
   <div id="blks"></div>
   <div class="row"><button id="more" type="button">+ Altă localitate</button></div>
   <div class="row"><button id="save" type="button" class="main">Salvează</button></div>
@@ -91,7 +89,6 @@ let tt=0;const toast=m=>{const t=$('toast');t.textContent=m;t.style.display='blo
 function text(){
  const L=['ZONE CURIER','Indicativ: '+C.ind.trim().toUpperCase(),'Nume: '+C.nume.trim()];
  if(C.tel.trim())L.push('Telefon: '+C.tel.trim());
- if(C.tr.trim())L.push('Traseu: '+C.tr.trim().toUpperCase());
  C.b.filter(b=>b.loc.trim()).forEach(b=>{
   L.push('# '+b.loc.trim()+' | '+b.tip);
   const s=b.str.split('\n').map(x=>x.trim()).filter(Boolean);
@@ -111,7 +108,7 @@ function upd(){
  $('wa').href='https://wa.me/'+DISPECER.replace(/\D/g,'')+'?text='+encodeURIComponent(m);
  $('wa').setAttribute('aria-disabled',C.ind.trim()&&C.nume.trim()&&C.b.some(b=>b.loc.trim())?'false':'true');
 }
-['ind','nume','tel','tr'].forEach(k=>{$(k).value=C[k]||'';$(k).addEventListener('input',()=>{C[k]=$(k).value;save();upd()})});
+['ind','nume','tel'].forEach(k=>{$(k).value=C[k]||'';$(k).addEventListener('input',()=>{C[k]=$(k).value;save();upd()})});
 $('blks').addEventListener('input',e=>{const k=e.target.dataset.k;if(!k)return;C.b[+e.target.closest('.blk').dataset.i][k]=e.target.value;save();upd()});
 $('blks').addEventListener('change',e=>{if(e.target.dataset.k==='tip'){C.b[+e.target.closest('.blk').dataset.i].tip=e.target.value;save();upd()}});
 $('blks').addEventListener('click',e=>{if(!e.target.closest('[data-rm]'))return;C.b.splice(+e.target.closest('.blk').dataset.i,1);save();blocks();upd()});
@@ -133,9 +130,9 @@ $('save').addEventListener('click',async()=>{
  if(!C.ind.trim()||!C.nume.trim()||!C.b.some(b=>b.loc.trim())){res('Completează indicativul, numele și cel puțin o localitate.','bad');return}
  $('save').disabled=true;res('Se salvează…');
  try{
-  const r=await fetch(API,{method:'POST',body:JSON.stringify({ind:C.ind.trim().toUpperCase(),nume:C.nume.trim(),tel:C.tel.trim(),tr:C.tr.trim().toUpperCase(),zone:zoneList()})});
+  const r=await fetch(API,{method:'POST',body:JSON.stringify({ind:C.ind.trim().toUpperCase(),nume:C.nume.trim(),tel:C.tel.trim(),zone:zoneList()})});
   const j=await r.json();
-  if(j.ok){C.tr=j.traseu;$('tr').value=j.traseu;save();res('Salvat: '+j.n+' zone pe traseul '+j.traseu+'. Mulțumim!','ok')}
+  if(j.ok){res('Salvat: '+j.n+' zone. Mulțumim!','ok')}
   else res(j.err||'Nu s-a putut salva.','bad');
  }catch{res('Nu s-a putut salva (internet?). Încearcă din nou sau trimite pe WhatsApp mai jos.','bad');$('alt').open=true}
  finally{$('save').disabled=false}
@@ -149,7 +146,7 @@ $('ind').addEventListener('change',async()=>{
   if(!j.ok||!j.traseu||!j.zone.length)return;
   const g={};j.zone.forEach(z=>{const k=z.loc+'|'+z.tip;(g[k]=g[k]||{loc:String(z.loc),tip:TIP[z.tip]?z.tip:'ambele',l:[]}).l.push(z.str?(z.str+(z.num?', '+z.num:'')):'')});
   C.b=Object.values(g).map(x=>({loc:x.loc,tip:x.tip,str:x.l.filter(Boolean).join('\n')}));
-  C.tr=String(j.traseu);$('tr').value=C.tr;if(!C.nume&&j.nume){C.nume=String(j.nume);$('nume').value=C.nume}
+  if(!C.nume&&j.nume){C.nume=String(j.nume);$('nume').value=C.nume}
   save();blocks();upd();res('Am adus zonele tale deja salvate ('+j.zone.length+'). Corectează și apasă Salvează.','ok');
  }catch{}
 });
